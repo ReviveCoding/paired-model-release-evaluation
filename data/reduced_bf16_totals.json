@@ -1,0 +1,30 @@
+{
+  "policies": {
+    "uniform": {
+      "calls": 80,
+      "batches": 20,
+      "seconds": 663.4137643999995
+    },
+    "combined": {
+      "calls": 40,
+      "batches": 10,
+      "seconds": 384.5100580999999
+    }
+  },
+  "census": {
+    "all": [
+      3,
+      5
+    ],
+    "single": [
+      3,
+      5
+    ],
+    "multiple": [
+      0,
+      0
+    ]
+  },
+  "verdict": 0,
+  "valid_batches": 54
+}
