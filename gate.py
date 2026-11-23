@@ -1,55 +1,110 @@
 """A deterministic release decision over validated, possibly partial paired scores."""
-import numpy as np
+
 from itertools import product
-UNKNOWN=2
-CATEGORIES=('base','miss_func','miss_param','long_context')
+
+import numpy as np
+
+UNKNOWN = 2
+CATEGORIES = ("base", "miss_func", "miss_param", "long_context")
+
+
 class Gate:
-    def __init__(self,suite,groups,floor=20,loss=20,retention=True):
-        self.suite=suite; self.groups=np.asarray(groups); self.n=len(groups)
-        if suite=='BFCL':
-            scope=[self.groups==g for g in CATEGORIES]; self.crit=scope[1]|scope[2]
-            self.critical_parts=[1,2]
+    def __init__(self, suite, groups, floor=20, loss=20, retention=True):
+        self.suite = suite
+        self.groups = np.asarray(groups)
+        self.n = len(groups)
+        if suite == "BFCL":
+            scope = [self.groups == category for category in CATEGORIES]
+            self.crit = scope[1] | scope[2]
+            self.critical_parts = [1, 2]
         else:
-            scope=[np.ones(self.n,dtype=bool),self.groups=='multiple'];self.crit=scope[1]
-            self.critical_parts=[1]
-        self.scope=np.asarray(scope)
-        if not np.all(self.scope.any(axis=1)) or not self.crit.any():raise ValueError('empty required group')
-        self.floor=floor;self.loss=loss;self.retention=retention
-        self.types=[0]*len(scope)+([1]*len(scope) if floor else [])+([2] if retention else [])
-        self.mask=np.ascontiguousarray(np.stack(scope+ (scope if floor else []) +([self.crit] if retention else [])).astype(np.int32))
-        self.lo=np.empty((3,9),np.int32);self.hi=self.lo.copy()
-        for r,y in product(range(3),repeat=2):
-            for h in range(3):
-                fs=[(1+20*(yy-rr),100*yy-floor,loss*rr-100*rr*(1-yy))[h] for rr,yy in product(range(2),repeat=2) if r in (2,rr) and y in (2,yy)]
-                self.lo[h,3*r+y]=min(fs);self.hi[h,3*r+y]=max(fs)
-        self.types=np.asarray(self.types,np.int32)
-    def bounds(self,r,y):
-        s=3*r+y
-        return (self.mask*self.lo[self.types[:,None],s]).sum(1),(self.mask*self.hi[self.types[:,None],s]).sum(1)
-    def census(self,r,y):
+            scope = [np.ones(self.n, dtype=bool), self.groups == "multiple"]
+            self.crit = scope[1]
+            self.critical_parts = [1]
+
+        self.scope = np.asarray(scope)
+        if not self.scope.any(axis=1).all() or not self.crit.any():
+            raise ValueError("empty required group")
+        self.floor = floor
+        self.loss = loss
+        self.retention = retention
+
+        types = [0] * len(scope)
+        masks = list(scope)
+        if floor:
+            types.extend([1] * len(scope))
+            masks.extend(scope)
+        if retention:
+            types.append(2)
+            masks.append(self.crit)
+        self.types = np.asarray(types, np.int32)
+        self.mask = np.ascontiguousarray(masks, dtype=np.int32)
+
+        self.lo = np.empty((3, 9), np.int32)
+        self.hi = np.empty_like(self.lo)
+        for old, new in product(range(3), repeat=2):
+            old_values = (0, 1) if old == UNKNOWN else (old,)
+            new_values = (0, 1) if new == UNKNOWN else (new,)
+            feasible = [
+                (1 + 20 * (b - a), 100 * b - floor, loss * a - 100 * a * (1 - b))
+                for a, b in product(old_values, new_values)
+            ]
+            column = 3 * old + new
+            self.lo[:, column] = np.min(feasible, axis=0)
+            self.hi[:, column] = np.max(feasible, axis=0)
+
+        # Each bin is one contract membership pattern and one observed score pair.
+        memberships, group_ids = np.unique(self.mask.T, axis=0, return_inverse=True)
+        self._score_offsets = 9 * group_ids
+        row_membership = memberships.T[:, :, None]
+        shape = (len(types), 9 * len(memberships))
+        lower = (row_membership * self.lo[self.types, None, :]).reshape(shape)
+        upper = (row_membership * self.hi[self.types, None, :]).reshape(shape)
+        self._bound_weights = np.vstack((lower, upper)).astype(np.int64)
+
+    def bounds(self, r, y):
+        pairs = (3 * r + y).astype(np.intp, casting="same_kind", copy=False)
+        counts = np.bincount(self._score_offsets + pairs, minlength=self._bound_weights.shape[1])
+        margins = self._bound_weights @ counts
+        rows = len(self.types)
+        return margins[:rows], margins[rows:]
+
+    def census(self, r, y):
         """Independent reference written in terms of counts rather than possible-score bounds."""
-        R=self.scope@r.astype(int); C=self.scope@y.astype(int); N=self.scope.sum(1)
-        ok=bool(np.all(20*(C-R)+N>=0) and np.all(100*C>=self.floor*N))
-        rc=int(r[self.crit].sum()); lost=int(((r==1)&(y==0)&self.crit).sum())
-        return int(ok and (not self.retention or 100*lost<=self.loss*rc))
-    def decide(self,r,y,use_joint=True):
-        lo,hi=self.bounds(r,y)
-        if (lo>=0).all():return 1,'all_lower',lo,hi
-        if (hi<0).any():return 0,'row_upper',lo,hi
-        if not use_joint or not self.retention or not (r==2).any():return -1,'open',lo,hi
-        # Feasibility: setting every unobserved candidate to 1 weakly helps every row.
-        # Set unobserved references to 0, except as needed to recover the retention margin.
-        yp=y!=0; rp=r==1
-        caps=self.scope@yp.astype(int)+self.scope.sum(1)//20-self.scope@rp.astype(int)
-        assert (caps>=0).all()
-        possible=(r==2)&yp&self.crit
-        add=self.scope@possible.astype(int)
-        if self.suite=='BFCL':extra=sum(min(int(caps[j]),int(add[j])) for j in self.critical_parts)
-        else:extra=min(int(caps[0]),int(caps[1]),int(add[1]))
-        current=int((rp&self.crit).sum())
-        lost=int((rp&self.crit&(y==0)).sum())
-        if self.loss*(current+extra)<100*lost:return 0,'joint_infeasible',lo,hi
-        return -1,'open',lo,hi
+        old = self.scope @ r.astype(int)
+        new = self.scope @ y.astype(int)
+        sizes = self.scope.sum(axis=1)
+        passes = np.all(20 * (new - old) + sizes >= 0) and np.all(100 * new >= self.floor * sizes)
+        prior_successes = int(r[self.crit].sum())
+        lost = int(((r == 1) & (y == 0) & self.crit).sum())
+        return int(passes and (not self.retention or 100 * lost <= self.loss * prior_successes))
+
+    def decide(self, r, y, use_joint=True):
+        lo, hi = self.bounds(r, y)
+        if (lo >= 0).all():
+            return 1, "all_lower", lo, hi
+        if (hi < 0).any():
+            return 0, "row_upper", lo, hi
+        if not use_joint or not self.retention or not (r == UNKNOWN).any():
+            return -1, "open", lo, hi
+
+        # The upper relative margin is N + 20 * (max new passes - min old passes).
+        # Each extra incumbent success spends 20 units of that group's margin.
+        capacity = hi[:len(self.scope)] // 20
+        potential = (r == UNKNOWN) & (y != 0) & self.crit
+        available = self.scope @ potential.astype(int)
+        if self.suite == "BFCL":
+            extra = sum(min(capacity[j], available[j]) for j in self.critical_parts)
+        else:
+            extra = min(capacity[0], capacity[1], available[1])
+
+        old_success = (r == 1) & self.crit
+        current = int(old_success.sum())
+        lost = int((old_success & (y == 0)).sum())
+        if self.loss * (current + int(extra)) < 100 * lost:
+            return 0, "joint_infeasible", lo, hi
+        return -1, "open", lo, hi
+
     def check_infeasible(self,r,y):
         """Independent general integer formulation, aggregating equivalent mask / observed pairs."""
         from scipy.optimize import milp,LinearConstraint,Bounds
