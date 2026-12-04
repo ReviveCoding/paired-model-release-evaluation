@@ -56,15 +56,32 @@ class Gate:
         # Each bin is one contract membership pattern and one observed score pair.
         memberships, group_ids = np.unique(self.mask.T, axis=0, return_inverse=True)
         self._score_offsets = 9 * group_ids
+        self._group_scope = memberships[:, :len(scope)].T
+        self._critical_groups = memberships[:, self.critical_parts].any(axis=1)
         row_membership = memberships.T[:, :, None]
         shape = (len(types), 9 * len(memberships))
         lower = (row_membership * self.lo[self.types, None, :]).reshape(shape)
         upper = (row_membership * self.hi[self.types, None, :]).reshape(shape)
         self._bound_weights = np.vstack((lower, upper)).astype(np.int64)
 
-    def bounds(self, r, y):
+    def score_counts(self, r, y):
         pairs = (3 * r + y).astype(np.intp, casting="same_kind", copy=False)
-        counts = np.bincount(self._score_offsets + pairs, minlength=self._bound_weights.shape[1])
+        return np.bincount(self._score_offsets + pairs, minlength=self._bound_weights.shape[1])
+
+    def observe(self, counts, observed, arm, span, values):
+        """Move newly scored pairs between bins, retaining cached observations."""
+        old, new = observed[:, span]
+        fresh = observed[arm, span] == UNKNOWN
+        offsets = self._score_offsets[span][fresh]
+        np.add.at(counts, offsets + 3 * old[fresh] + new[fresh], -1)
+        observed[arm, span][fresh] = values[fresh]
+        np.add.at(counts, offsets + 3 * old[fresh] + new[fresh], 1)
+        return len(offsets)
+
+    def bounds(self, r, y):
+        return self._bounds_from_counts(self.score_counts(r, y))
+
+    def _bounds_from_counts(self, counts):
         margins = self._bound_weights @ counts
         rows = len(self.types)
         return margins[:rows], margins[rows:]
@@ -80,27 +97,32 @@ class Gate:
         return int(passes and (not self.retention or 100 * lost <= self.loss * prior_successes))
 
     def decide(self, r, y, use_joint=True):
-        lo, hi = self.bounds(r, y)
+        return self.decide_counts(self.score_counts(r, y), use_joint)
+
+    def decide_counts(self, counts, use_joint=True):
+        lo, hi = self._bounds_from_counts(counts)
         if (lo >= 0).all():
             return 1, "all_lower", lo, hi
         if (hi < 0).any():
             return 0, "row_upper", lo, hi
-        if not use_joint or not self.retention or not (r == UNKNOWN).any():
+        bins = counts.reshape(-1, 9)
+        if not use_joint or not self.retention or not bins[:, 6:].any():
             return -1, "open", lo, hi
 
         # The upper relative margin is N + 20 * (max new passes - min old passes).
         # Each extra incumbent success spends 20 units of that group's margin.
         capacity = hi[:len(self.scope)] // 20
-        potential = (r == UNKNOWN) & (y != 0) & self.crit
-        available = self.scope @ potential.astype(int)
+        # Pair columns for (unknown, 1) and (unknown, unknown).
+        potential = bins[:, 7:].sum(axis=1) * self._critical_groups
+        available = self._group_scope @ potential
         if self.suite == "BFCL":
             extra = sum(min(capacity[j], available[j]) for j in self.critical_parts)
         else:
             extra = min(capacity[0], capacity[1], available[1])
 
-        old_success = (r == 1) & self.crit
-        current = int(old_success.sum())
-        lost = int((old_success & (y == 0)).sum())
+        critical = bins[self._critical_groups]
+        current = int(critical[:, 3:6].sum())
+        lost = int(critical[:, 3].sum())
         if self.loss * (current + int(extra)) < 100 * lost:
             return 0, "joint_infeasible", lo, hi
         return -1, "open", lo, hi
