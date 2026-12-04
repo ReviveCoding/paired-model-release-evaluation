@@ -58,21 +58,21 @@ def audit(panels, traces):
             observed = np.full(truth.shape, UNKNOWN, dtype=np.int32)
             cache = trace["cache"]
             observed[0, cache] = truth[0, cache]
+            counts = gate.score_counts(*observed)
             slots = learned = 0
             for event in events:
-                if gate.decide(*observed)[0] != -1:
+                if gate.decide_counts(counts)[0] != -1:
                     raise ValueError(f"Continued after a conclusive decision: {key}")
                 block, arm = divmod(event, 2)
                 span = slice(block * width, (block + 1) * width)
-                fresh = int(np.count_nonzero(observed[arm, span] == UNKNOWN))
+                fresh = gate.observe(counts, observed, arm, span, truth[arm, span])
                 if not fresh:
                     raise ValueError(f"Empty or fully cached batch: {key}")
                 learned += fresh
                 slots += truth[arm, span].size
-                observed[arm, span] = truth[arm, span]
             if (slots, learned) != (charged, new_scores):
                 raise ValueError(f"Cost mismatch: {key}")
-            if gate.decide(*observed)[0] != census or recorded != census:
+            if gate.decide_counts(counts)[0] != census or recorded != census:
                 raise ValueError(f"Decision mismatch: {key}")
             totals["replays"] += 1
             totals["early"] += int(np.any(observed == UNKNOWN))
