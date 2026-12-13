@@ -10,8 +10,15 @@ CATEGORIES = ("base", "miss_func", "miss_param", "long_context")
 
 class Gate:
     def __init__(self, suite, groups, floor=20, loss=20, retention=True):
+        if not isinstance(suite, str) or suite not in ("BFCL", "IFEval"):
+            raise ValueError("unknown evaluation suite")
         self.suite = suite
         self.groups = np.asarray(groups)
+        allowed = CATEGORIES if suite == "BFCL" else ("single", "multiple")
+        if self.groups.ndim != 1 or any(
+            not isinstance(item, str) or item not in allowed for item in self.groups
+        ):
+            raise ValueError(f"each {suite} item must have one registered group")
         self.n = len(groups)
         if suite == "BFCL":
             scope = [self.groups == category for category in CATEGORIES]
