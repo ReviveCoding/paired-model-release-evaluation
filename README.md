@@ -34,3 +34,5 @@ The independent 12-lineage, 300-prompt IFBench GPU study is on hold at 0/12. Thi
 The two compressed JSON files contain item IDs, groups, grades and policy actions. In each trace the permutation identifies the physical item order, the cache lists known incumbent positions, and each action encodes twice the batch index plus the arm (0 incumbent, 1 candidate). The measured GPU files contain recorded two-round results. The studied checkpoint weights and the original prompts are available from their respective publishers.
 
 Public grade sources include the [BFCL results snapshot](https://github.com/HuanzhiMao/BFCL-Result/tree/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16) and the [Open LLM Leaderboard model-detail datasets](https://huggingface.co/open-llm-leaderboard). Instruction checks follow [Google Research IFEval](https://github.com/google-research/google-research/tree/448da0198aafe6b14acac070a170fcc31a61767c/instruction_following_eval). The compact release was derived from evidence archive SHA-256 `f0abeac0ef24fa70da546011be5c7394b53f332fe5100e0ff513f3e3ee091283`.
+
+[Technical report](TECHNICAL_REPORT.md)
