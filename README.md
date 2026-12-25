@@ -35,4 +35,6 @@ The two compressed JSON files contain item IDs, groups, grades and policy action
 
 Public grade sources include the [BFCL results snapshot](https://github.com/HuanzhiMao/BFCL-Result/tree/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16) and the [Open LLM Leaderboard model-detail datasets](https://huggingface.co/open-llm-leaderboard). Instruction checks follow [Google Research IFEval](https://github.com/google-research/google-research/tree/448da0198aafe6b14acac070a170fcc31a61767c/instruction_following_eval). The compact release was derived from evidence archive SHA-256 `f0abeac0ef24fa70da546011be5c7394b53f332fe5100e0ff513f3e3ee091283`.
 
-[Technical report](TECHNICAL_REPORT.md)
+## Technical report
+
+[PDF](TECHNICAL_REPORT.pdf) · [LaTeX source](TECHNICAL_REPORT.tex) · [Short report](TECHNICAL_REPORT.md)
