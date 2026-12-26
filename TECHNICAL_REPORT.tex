@@ -16,27 +16,33 @@
 \setlength{\tabcolsep}{4.5pt}
 \raggedbottom
 \setlength{\emergencystretch}{3em}
-\newcommand{\sub}[1]{\par\medskip{\large\bfseries\sffamily\color{Ink}#1\par}\nobreak}
+\newcommand{\sub}[1]{\subsection{#1}}
 \newcommand{\kicker}[1]{{\sffamily\bfseries\small\color{Teal}#1\par}\nobreak}
-\newcommand{\chaptertitle}[2]{\newpage\pdfbookmark[0]{#2}{part\thepage}\kicker{#1}\vspace{1pt}{\raggedright\color{Ink}\sffamily\fontsize{21}{24}\selectfont\bfseries #2\par}\vspace{5pt}}
+
 \newcommand{\mathline}[1]{\par\begingroup
 \setlength{\fboxsep}{9pt}\sbox0{$\displaystyle #1$}
 \colorbox{Mist}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][c]{\color{Ink}\ifdim\wd0>.92\linewidth\resizebox{.92\linewidth}{!}{\usebox0}\else\usebox0\fi}}\par\endgroup}
 \newcommand{\entry}[2]{\par\noindent\hangindent=2.7em\hangafter=1\makebox[2.7em][l]{\textsf{\bfseries\color{Muted}#1}}#2\par}
+\setcounter{secnumdepth}{1}
+\clubpenalty=7000\widowpenalty=7000\displaywidowpenalty=7000
 \makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{-2.6ex plus -.6ex minus -.1ex}{.7ex}{\raggedright\color{Ink}\LARGE\sffamily\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{-1.6ex plus -.2ex}{.2ex}{\raggedright\color{Teal}\large\sffamily\bfseries}}
 \def\ps@research{\def\@oddhead{\hbox to\textwidth{\color{Teal}\rule{15pt}{3pt}\hspace{7pt}\small\sffamily\bfseries RESEARCH\hfill\color{Muted}\footnotesize paired-model-release-evaluation}}
 \def\@oddfoot{\hbox to\textwidth{\sffamily\footnotesize\color{Muted}Jinwoo Bae\hfill Technical report\quad\textcolor{Teal}{\bfseries\thepage}}}
 \let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
 \makeatother
 \pagestyle{research}
 \begin{document}
+
+
 \color{Ink}
 \linespread{1.075}\selectfont
 
 
 \pdfbookmark[0]{Certifying a model change before every score is known}{opening}
 
-\kicker{01\quad RESEARCH QUESTION}
+\kicker{RESEARCH QUESTION}
 
 {\raggedright\fontsize{25}{28}\selectfont\sffamily\bfseries Certifying a model change before every score is known\par}
 
@@ -46,11 +52,11 @@
 
 Switching GPT-5.2 from native to prompt-based function calling increased BFCL multi-turn passes from 67 to 94 out of 200. The update nevertheless failed the registered retention requirement. Counting paired reversals explains the decision.
 
-\sub{Main finding}
+\textsf{\bfseries\color{Teal}Principal finding.}\enspace
 
 The seventh loss among thirty critical successes was enough to make an 80\% retention requirement unattainable. No ordering of the remaining tasks can restore that condition once all seven losses have been observed.
 
-\sub{Retention on critical tasks}
+\section{Retention on critical tasks}
 
 Among the 100 missing-function and missing-parameter tasks, the incumbent passed 30 and the candidate passed 42. Seven previous successes regressed. The complete paired table follows from these margins.
 
@@ -77,11 +83,27 @@ Native and prompted function calling & Retention of critical successes & BFCL ce
 \bottomrule
 \end{tabular}\par\endgroup
 
-\vfill{\small\sffamily\color{Muted}Source revision\quad\href{https://github.com/ReviveCoding/paired-model-release-evaluation/tree/3d43a5451c04363f4a04a9c05f98939b86001e86}{\texttt{3d43a5451c04}}\hfill Recorded evidence \enspace 2\quad Analysis \enspace 3\quad Audit \enspace 4\par}
+
 
 \normalsize
 
-\chaptertitle{02\quad EVIDENCE}{Experimental record}
+
+
+\section{A certificate for the joint release decision}
+
+For each registered group let $n$ be its fixed number of cases, $b$ the incumbent successes, $a$ observed challenger passes, $u$ unresolved grades and $r$ retained old successes. Of the remaining grades let $v$ be on incumbent successes. A 20\% floor and a five-percentage-point noninferiority constraint require
+
+\mathline{K=\max\{\lceil0.20n\rceil,\lceil b-0.05n\rceil\},\qquad R=\lceil0.80b\rceil}
+
+where the second bound applies to a group with the retention constraint. If $a+u<K$ or $r+v<R$, failure is unavoidable. If $a\geq K$ and $r\geq R$, both conditions already hold. These implications follow from the smallest and largest attainable pass counts. When unresolved cases have no coupling, assigning every remaining grade to success simultaneously attains both upper bounds, so the failure condition is also necessary for certain failure in this group.
+
+A joint decision requires all registered tests. One failed group suffices for rejection, while a positive decision needs every lower bound to pass. A shared task appearing in several groups must update all its counters together. Counting it as several new evaluations inflates both apparent information and charged work.
+
+\subsection{The critical group as an exact census}
+
+Among 30 incumbent successes, the loss budget is six. The seventh loss forces failure at the moment it is observed, even if all remaining candidate grades are positive. A smaller percentage decline on the full benchmark cannot reverse this finding. Conversely, observing the 24th retained success certifies the retention component but leaves the other group requirements open.
+
+\section{Results for the specified comparison}
 
 \begingroup 
 
@@ -99,7 +121,31 @@ The critical subset contributes twelve net gains while failing retention. For th
 
 \endgroup
 
-\chaptertitle{03\quad ANALYSIS}{A sharp stopping rule for retention}
+
+
+\section{Evaluation cost on the recorded hardware}
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17082\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.15901\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.13403\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.13403\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.13403\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.13403\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.13403\dimexpr\linewidth-54pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Protocol & \bfseries\color{Teal} Policy & \bfseries\color{Teal} Charged & \bfseries\color{Teal} New & \bfseries\color{Teal} Batches & \bfseries\color{Teal} Tokens & \bfseries\color{Teal} Time (s) \\
+\midrule
+policy & adaptive & 48 & 38 & 12 & 4856 & 310.39 \\
+policy & learned & 24 & 24 & 6 & 2248 & 186.31 \\
+policy & rollout16 & 48 & 38 & 12 & 4856 & 349.23 \\
+floor test & additive & 24 & 24 & 6 & 2248 & 185.59 \\
+floor test & floor & 24 & 24 & 6 & 2248 & 170.28 \\
+floor test & learned & 24 & 24 & 6 & 2248 & 169.48 \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+In the policy panel the adaptive and rollout-16 rules each charge 48 and obtain 38 fresh scores. Their elapsed times differ by roughly 38.83 seconds. The learned policy uses 24 new scores and finishes in 186.3 seconds. These totals combine acquisition and hardware execution. On the floor panel all three charge 24 new scores. The spread then contracts to approximately 16.1 seconds. Comparing the two panels separates how many cases the policy asks for from how much an evaluation batch costs.
+
+\subsection{Effect of an incorrect grade}
+
+If a certified retained-success count is $\hat r$ and up to $e$ previously positive grades could be wrong, the worst supported count is $\max(0,\hat r-e)$. Thus a robust positive decision requires $\hat r\geq R+e$. With unknown incumbent labels the denominator also moves. Bound the numerator and denominator jointly using each feasible correction of the paired table. Treating a relabeled incumbent failure as an unchanged denominator can certify the wrong policy.
+
+\section{A sharp stopping rule for retention}
 
 Condition on the known incumbent labels. Among $m$ incumbent passes, suppose the challenger retains $s$, loses $f$ and has $u=m-s-f$ unresolved outcomes. The contract requires at least $k=\lceil \rho m\rceil$ retained passes.
 
@@ -129,33 +175,143 @@ A retention violation is certain if $s+u<k$. Retention alone is certified when $
 
 At a 75\% floor, 23 retained passes suffice. At 80\%, the same observed table misses by one. These neighboring cutoffs illustrate discreteness. The recorded contract uses the latter and cannot be relaxed after the census.
 
-\chaptertitle{04\quad VERIFICATION}{Opportunity and exposure}
+
+
+\section{Experimental sequence leading to the joint audit}
+
+\subsection{From single groups to a joint decision}
+
+{\small\sffamily\color{Muted}A1, p. 3\par}\nopagebreak
+
+At least 80\% of incumbent successes survive in the critical group.
+
+N counts items, R incumbent passes, C candidate passes and L incumbent-pass/candidate-fail transitions within the specified group. BFCL applies the first two rules to base, missing-function, missing-parameter and long-context tasks, and retention to the two missing-information groups combined. IFEval and the planned IFBench study apply the first two to all prompts and the multiple-instruction subset, and retention to that subset. An empty required group blocks registration. With zero incumbent successes, retention is vacuous and the floor still applies.
+
+For each task, enumerate binary old/new grade pairs consistent with the cache and completed queries. Summing each row's minimum and maximum contribution bounds its final margin. If every lower bound is nonnegative, accept. If any upper bound is negative, reject. When bounds overlap, shared unknowns can make acceptance jointly impossible even though individual rows look feasible.
+
+The joint check uses binary variables r and y for the two grades and z for their product. The inequalities z $\leq$ r, z $\leq$ y and z $\geq$ r + y - 1 give L = $\Sigma$(r - z). Fix observed bits, impose every acceptance inequality, and test feasibility. Certification can combine row bounds with an independent integer feasibility check. A timeout or disagreement triggers further scoring or an exhaustive fallback. If a required grade remains inaccessible and more than one verdict is possible, return unresolved.
+
+Each policy receives an independent copy of the same initial cache. The primary mask supplies half of the incumbent grades and no candidate grades. A homogeneous batch runs a single model and commits before the next decision. Raw response identity and grader identity are versioned separately so a scoring change can trigger regrading without automatically paying for generation.
+
+\subsection{Which test changes the verdict}
+
+{\small\sffamily\color{Muted}A1, p. 4\par}\nopagebreak
+
+The original relative-only contract approved 22/33. Applying relative checks to the v2 groups approved 21, adding the absolute floor left 14, and adding retention left five. Among the 28 final rejects, 26 violated retention, 15 the floor and 12 the relative limit. Nine failed retention alone. These counts overlap.
+
+By registered change type, the full contract approved 4/12 scale-up changes, 1/11 interface or reasoning changes, 0/8 downsizes and 0/2 revisions. This convenience panel describes the recorded changes. It supplies no production incident rate or independent estimate of the effect of model size.
+
+\subsection{Competing acquisition rules}
+
+{\small\sffamily\color{Muted}A1, pp. 5, 6\par}\nopagebreak
+
+The first stage tested statistical sampling under a budget. Later stages used the exact stopping rule to study how query order changes the cost of reaching a decision.
+
+The original design estimates incumbent success, loss conditional on old success, and gain conditional on old failure using regularized logistic heads. Smoothed frequencies provide a fallback. Input-only features include prompt length, checker family, instruction or turn count, change mechanism and known cache state. Evaluation lineages and same-benchmark target items are excluded from fitting. Realized output lengths and hidden grades are unavailable to the online policy.
+
+Greedy prioritizes expected progress toward an active integer threshold per estimated cost. A rollout considers a short list of candidate actions or batches, draws 16 compatible completions with shared random numbers, and simulates the downstream schedule. These simulations rank actions. Observed grades determine when the evaluation ends.
+
+A query can look informative in isolation yet add little if another query supplies the same evidence. v2.1 tested a model of the cost of leaving an observation out.
+
+Eight-item development panels permitted exhaustive enumeration of small certificates. For each prospective observation, the target was the increase in minimum remaining cost when that observation was forbidden. Impossible cases received a capped penalty. Evaluation used unseen lineage/item combinations. A batch-construction ablation diversified the constraint rows targeted within a model arm.
+
+Each policy ran in a fresh CPU process with the same starting cache. Alternate order and two rounds address order effects within a panel. Models used Q4\_\allowbreak{}K\_\allowbreak{}M with a 96-token cap. The two panels were disjoint. All 202 online responses matched the independent census in text and detailed grades. On the new panel, omitting any single available query left the minimum ten-query certificate size unchanged. Different collections of failures could prove the same floor violation.
+
+Omission-target AUROC was 0.732 on small development panels and 0.657 on later small BFCL panels. The latter rank correlation was 0.142. Blending the loss predictor and smoothed frequencies improved Brier score from 0.2512 to 0.2486 on the later releases, yet adding omission cost to batch construction increased first lookups from 688 to 728. Better probability scores did not translate into cheaper decisions here.
+
+\subsection{What the hardware panels establish}
+
+{\small\sffamily\color{Muted}A1, p. 7\par}\nopagebreak
+
+The development comparison used SmolLM-135M-Instruct as incumbent and SmolLM2-135M-Instruct as candidate on 32 IF-RLVR training prompts. Twenty-four had a single instruction and eight had multiple instructions.
+
+The initial incumbent cache held 16 grades. Both used a 128-token maximum. The GPU generated physical batches of four. The single-thread CPU generated one response at a time and made a new policy decision after up to four results. The first crossover ran uniform, combined, combined, uniform, with separate full censuses of both arms. The combined policy used omission-cost prediction and batch construction. GPU measurements used BF16 on an RTX 4090 Laptop GPU. CPU measurements used Q4\_\allowbreak{}K\_\allowbreak{}M. Counts below sum two decision rounds.
+
+The GPU census found 3$\to$5 passes overall and 0$\to$0 on the eight multiple-instruction prompts. The contract required at least two passes in that subset. Once seven candidate failures were observed, even a pass on the last item could yield only one. Combined reached that evidence after five batches per round and uniform after ten. Generated tokens fell from 8,288 to 4,062. The CPU census gave 1$\to$4 overall and 0$\to$0 in the same subset.
+
+Random versus combined GPU times were 326.85 versus 153.52 seconds in round one and 336.56 versus 230.99 in round two. The four policy verdicts agreed with the census. Common cache preparation (197.52 seconds), development cost calibration (94.76) and independent census (589.12) were recorded separately. Interruptions caused by other GPU jobs were excluded from valid timing.
+
+Enumerating 697 subsets of up to three of the 16 standard arm-specific batches found no certificate using two or fewer. Exactly one three-batch subset certified rejection. Floor-first, learned and additive policies all found those three batches and used the minimum 12 additional slots per round. Their common two-round token count was 2,248. The direct 0.80-second timing difference accompanies identical requested work.
+
+\subsection{Batch context and numerical agreement}
+
+{\small\sffamily\color{Muted}A1, p. 8\par}\nopagebreak
+
+The first GPU crossover exposed a difference between reproducing a release decision and reproducing the underlying model response.
+
+Holding batch membership and target position fixed, increasing padding width from 194 to 201 changed the 13th generated token on one input. Changing width from 194 to 214 changed the first token on another. The top-two logit gaps moved from ties to 0.125 and 0.250. Width 210 left both inputs unchanged. Switching batch companions at the tested wide width and fixed target position retained both outputs. The experiment isolates a padding-width effect for these two inputs.
+
+Record the checkpoint revision, tokenizer, template, precision, decoding parameters and grader revisions. For batches, record arm, input IDs, attention mask, sequence order, padded width and model residency. Link raw output and decoded text hashes to per-instruction strict and loose vectors, prompt grades and the terminal certificate. This makes it possible to localize a difference to generation, decoding, grading or final decision.
+
+\subsection{Learning a query order and charging the correct cost}
+
+{\small\sffamily\color{Muted}A1, p. 9\par}\nopagebreak
+
+A development learner estimated the remaining cost of a decision using 5,203 simulated batch actions. Data from the target family and matching benchmark items were excluded. All policies shared the scoring contract.
+
+Relative to rollout the learner spent 848 additional slots, or 20.52\%, and won on five changes, tied on eight and lost on 20. Relative to fixed random it used 50.56\% fewer. Grouping changes after full scoring located 560 of the 848 extra slots in the 15 floor-failing changes, 96 in the other 13 rejections and 192 in five approvals. The panel that supported the strongest GPU gain also failed the floor, yet that class supplied most historical excess cost.
+
+Matching prior information between training and deployment reduced learner slots from 4,980 to 4,794. A separate 64-scenario check accepted 9/275 proposed schedule changes on development, moving rollout cost from 3,148 to 3,220. The later BFCL subtotal held at 984. Improving the training input distribution removed some waste. Simulated reconsideration of the proposed actions supplied little additional signal.
+
+On the 15 floor violations, rollout used 35.73 fewer slots per change than retention-first. On the remaining 18 changes it used 9.78 more. Holding the latter mix fixed, reweighting the observed group means yields a crossover at 21.48\% floor-failing releases. This is a descriptive workload sensitivity. An operating team would need its own mix, cache coverage and hardware timings.
+
+The 4,132 rollout slots included 3,429 newly observed grades. With fixed batch context the remaining submitted positions still acquired physical cost.
+
+\subsection{Matching the planning horizon}
+
+{\small\sffamily\color{Muted}A1, p. 10\par}\nopagebreak
+
+The eight registered development experiments covered decision correctness, policy replay, evidence learning, cost sensitivity, uncertain grades, conditional GPU timing, CPU generation quality and conditional adapter training.
+
+The new scheduler used ExtraTrees regression with cost targets derived from real historical scores. Training excluded the target lineage, matching benchmark items and 80 reserved IFEval prompts. Sixteen distinct fitted bundles and 263 unique teacher jobs supported the registered workflow. Removing the overlapping Gemma 2B to 9B change left 32 resource-eligible transitions in 18 lineages, comprising 27 BFCL and five IFEval changes.
+
+Against the matched rollout, designated learning used 4,212 versus 3,916 slots, 7.56\% more. Across changes it won eight, tied eight and lost 16. The lineage-bootstrap 95\% interval for savings was -13.56\% to +2.26\%. Versus floor-first it saved 7.55\% (95\% interval 1.71\% to 16.87\%). Its costs rose by 304 on 24 earlier changes and fell by eight on the later eight. The four eligible approvals used 168 extra slots and 28 rejections used 128 extra.
+
+Candidate slots increased by 336 and incumbent slots fell by 40. Loads fell from 116 to 106, but batches rose from 490 to 527 and newly observed grades rose from 3,256 to 3,562. The entry threshold had been set at 3,760 slots by subtracting 25\% of 592 retrospectively removable slots from the preserved rollout total of 3,908. The designated learner missed entry, closing the conditional development GPU timing study with zero runs.
+
+Across sensitivities, dispersing critical items gave a narrow win of 6,448 versus 6,452. Batch size one yielded 3,392 versus 2,339. Full incumbent cache yielded 2,334 versus 1,484. Time predictors agreed on only two of six policy-order pairs under a tie-stable comparison.
+
+\subsection{Faults in the recorded grades}
+
+{\small\sffamily\color{Muted}A1, p. 11\par}\nopagebreak
+
+Exactness is conditional on the grade and task identity supplied to the verifier. Fault injection tests what happens when some grades are missing, suspected or silently corrupted.
+
+With incumbent scores fixed, compare the contract under all-low and all-high assignments to unknown candidate grades. Agreement permits skipping a recheck. In an earlier candidate-only 5\% mask, selective verification cost 16 slots versus 2,476 for all flagged batches. For targeted minimum flip sets it cost 40 versus 72 across approvals and 224 versus 2,886 across rejections.
+
+The final experiment injected faults in both arms across 792 conditions. When all suspect locations at 5\% were marked, selective rechecking needed 128 extra slots versus 4,448 for blanket rechecking (97.12\% reduction), with 0/33 wrong verdicts. With an extra one-eighth blind audit the respective totals were 9,940 and 11,732, a 15.27\% reduction.
+
+\subsection{Limits of transfer across evaluation tasks}
+
+{\small\sffamily\color{Muted}A1, p. 14\par}\nopagebreak
+
+The method combines negative-flip accounting, per-group quality floors, exact finite-panel stopping, partially cached paired scores and physical batch cost. Negative-flip research motivates measuring lost incumbent successes. Active testing and stochastic score classification motivate paying for informative observations. The engineering contribution is the joint treatment of these ideas with an auditable release contract, model loads, input geometry and separate acquisition and certification. The experiments establish a reproducible implementation and comparative findings within the tested populations.
+
+For a tool schema, prompt interface or checkpoint update, freeze the task registry and high-priority behaviors. Assemble paired scores and check both absolute quality and retention. During shadow evaluation, record the first conclusive batch, then finish an independent census. Report disagreement, unresolved cases, hours spent, and failure modes separately for approvals and rejections. Decide whether the organization's traffic mix and repeated cache use justify upfront costs.
+
+Time calibration also needs fresh data. Across 50 historical GPU batches with 35 configurations, the arm median had 6.94 seconds MAE, ridge 7.58 and an existing calibrated formula 12.04. On 48 new batches with six configurations their respective MAEs were 6.96, 6.76 and 3.67 seconds. The best predictor changed with the batch mix. An initial BFCL estimate required roughly 122 similar changes to amortize 1,600 development pairs at 13.17 saved pairs per change.
+
+The 33 historical changes reuse tasks and model families. Early-stop frequency measures verdict completeness and cannot be converted directly to cost saving. Replay lookups lack historical provider timings. The measured GPU crossovers repeatedly used one small development lineage. The exact solver certifies a frozen registry and grade contract. Generalization to new service traffic, hidden grader failures, production incident rates and independent GPU speedups each need a separate observation.
+
+\section{Reproducing the comparison}
 
 \kicker{Audit unit\quad registered task}
 
 For each acquisition batch, reconstruct the unresolved set immediately before submission. Recompute both endpoints from the scored prefix only. Compare the first decisive prefix with the stopping log and then the complete census. Count duplicated slots when evaluating planning cost.
 
-\sub{Statistical considerations}
-
-When a policy can act only after a specific event, let $O$ mark that opportunity and let $D$ be the paired outcome change. Decompose the overall comparison before assigning credit to the component that acts on those events.
-
-\mathline{E[D]=P(O)E[D\mid O]+P(O^c)E[D\mid O^c].}
-
-This follows by partitioning every realized difference. If the policies are identical outside the opportunity set, the second term vanishes. If their earlier decisions change which opportunities arise, a common pre-action definition is needed before giving the conditional contrast a causal interpretation.
-
-For an audit, preserve the scheduled population, the eligible subset, the actions actually attempted and their outcomes as four distinct counts. Compare first divergence times on shared initial conditions. An attempted intervention that fails to alter the terminal outcome still belongs in the action count. A run with no opportunity contributes to overall performance even though it supplies little information about the component.
-
 \sub{Reproduction and limits}
 
 Run {\small\texttt{python reproduce.py example}} and {\small\texttt{python reproduce.py audit}}. On one 32-prompt GPU development panel, the combined policy took 384.51 seconds versus 663.41 for random order. In a separate crossover, floor-first and learned ordering took 170.28 and 169.48 seconds. The later policy needed 4,212 slots versus 3,916 for matched 16-rollout planning on 32 eligible changes. Decision agreement alone does not establish a resource advantage.
 
-\chaptertitle{05\quad SOURCES}{Evidence and references}
 
-\sub{paired-model-release-evaluation}
 
-{\small\sffamily\color{Muted}The repository links below identify the evidence revision. The additional calculations on pages 2 and 3 use the stated inputs and assumptions.\par}
+\section{Study records and references}
+
+\subsection{Source files at the evidence revision}
 
 \begingroup\small\raggedright
+
+
 
 \entry{R1}{\href{https://github.com/ReviveCoding/paired-model-release-evaluation/blob/3d43a5451c04363f4a04a9c05f98939b86001e86/README.md}{Project documentation}}
 
@@ -165,13 +321,25 @@ Run {\small\texttt{python reproduce.py example}} and {\small\texttt{python repro
 
 \entry{R4}{\href{https://github.com/ReviveCoding/paired-model-release-evaluation/blob/3d43a5451c04363f4a04a9c05f98939b86001e86/reproduce.py}{reproduce.py}}
 
+
+
+\entry{A1}{Jinwoo Bae. \emph{Model Quality and Evaluation v2.1. Paired evaluation of LLM releases}. Author archive. Page references identify the material adapted in the experimental account.}
+
 \endgroup
 
-\sub{Methods and data}
+\subsection{Methods and data}
+
+
 
 BFCL [M1] defines the task family. Paired changes [M2] reveal which successes disappear. Selection effects [M3] matter when evaluating ordering policies. The stopping argument itself is deterministic and does not rely on a significance level.
 
+
+
+\textsf{\color{Teal}[S1]} A concentration bound applies to a sampled estimate under its sampling assumptions. The stopping certificate instead uses counts of unresolved members of a fixed population.
+
 \begingroup\small\raggedright
+
+
 
 \entry{M1}{\href{https://proceedings.mlr.press/v267/patil25a.html}{Shishir G. Patil et al. (2025). The Berkeley Function Calling Leaderboard (BFCL). ICML, PMLR 267.}}
 
@@ -181,9 +349,15 @@ BFCL [M1] defines the task family. Paired changes [M2] reveal which successes di
 
 \entry{M4}{\href{https://arxiv.org/abs/1705.08500}{Yonatan Geifman, Ran El-Yaniv (2017). Selective Classification for Deep Neural Networks. arXiv 1705.08500.}}
 
+
+
+\entry{S1}{\href{https://doi.org/10.1080/01621459.1963.10500830}{Wassily Hoeffding (1963). Probability inequalities for sums of bounded random variables. Journal of the American Statistical Association 58, 13-30.}}
+
 \endgroup
 
-\vfill\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+\medskip\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+
+
 
 {\small\sffamily\href{https://github.com/ReviveCoding/paired-model-release-evaluation}{ReviveCoding / paired-model-release-evaluation}\par}
 
